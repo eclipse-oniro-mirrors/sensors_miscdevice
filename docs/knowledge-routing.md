@@ -9,6 +9,7 @@
 | 目录分层、模块职责、入口文件 | docs/code-map.md | frameworks/services/utils/haptic_decoder |
 | 编译命令、产物路径、测试 target、Feature flags | docs/build-test.md | hb build、miscdevice_service_target、SA 3602 |
 | 约束、反模式、依赖禁忌 | docs/constraints.md | VIBRATE权限、FreeVibratorPackage、strcpy_s |
+| Taihe 接口层修改（可选字段固定写法） | docs/constraints.md §Taihe接口层 | Optional\<T\>、optional_view、has_value、std::in_place_t |
 | 振动器 JS API（vibrate/startVibration/stop/查询） | docs/api/vibrator-js.md | startVibration、VibrateOptions、VibratorPatternBuilder |
 | 振动器 Native/C API | docs/api/vibrator-native.md | vibrator_agent.h、OH_Vibrator_PlayVibration、VibratorServiceClient |
 | 呼吸灯 API | docs/api/light.md | LightClient、GetLightList、TurnOn/TurnOff |
@@ -56,3 +57,6 @@
 | QOS | Quality of Service，预设振动使用 QOS_USER_INTERACTIVE 优化响应 |
 | VibratorPatternBuilder | 振动模式构建器，链式调用构建复杂振动序列 |
 | ohos-vibratorControl | CLI 工具，直接调用 innerkit 接口操作振动，预置到系统镜像 |
+| Optional\<T\> | Taihe IDL 可选类型唯一写法，表示值可能存在或不存在，禁止写成 `T?` 或 `T \| null`（详见 docs/constraints.md §Taihe接口层） |
+| taihe::optional_view\<T\> | Taihe 运行时借用视图，读取可选参数的固定形参类型；`value()` 空时抛异常，须先 `has_value()` |
+| taihe::optional\<T\> | Taihe 运行时持有类型，构造可选字段的固定类型，原位构造 `taihe::optional<T>(std::in_place_t{}, value)` |
