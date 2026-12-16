@@ -63,6 +63,47 @@
 - 呼吸灯功能需要在支持该硬件的设备上使用，不支持呼吸灯的设备调用相关接口会返回错误
 - 使用呼吸灯前需提供 HDI 适配（`ILightInterface`），确保设备驱动层已实现呼吸灯控制接口
 
+### Taihe 接口层 — 可选字段固定写法
+- 涉及接口层修改时，需同步修改 `frameworks/ets/taihe/`（IDL + impl 两处）
+- 新增/修改 taihe 代码遇到**可选字段**时，必须使用以下固定写法，不可自创变体：
+
+**IDL 声明（`frameworks/ets/taihe/idl/ohos.vibrator.taihe`）**
+
+可选类型只有 `Optional<T>`（`T` 为任意非空类型），字段、参数一律写成 `Optional<T>`，禁止 `T?`、`T | null` 等写法：
+
+```taihe
+// 结构体可选字段（例：VibratePreset / VibrateEvent / VibrateAttribute）
+count: Optional<i32>;
+intensity: Optional<i32>;
+systemUsage: Optional<bool>;
+// 容器可选（例：曲线控制点数组）
+points: Optional<Array<VibratorCurvePoint>>;
+// 函数可选参数（例：stopVibrationParam / getVibratorInfoSync）
+function stopVibrationParam(param: Optional<VibratorInfoParam>): void;
+```
+- JSDoc 注释 `@type { Optional<i32> }` 必须与声明保持一致
+
+**C++ 实现（`frameworks/ets/taihe/author/src/ohos.vibrator.impl.cpp`）**
+
+1) **读取**可选参数：函数形参固定用 `taihe::optional_view<T>`（借用视图，不持有对象），逐层 `has_value()` 判断后再 `.value()` 取值：
+
+```cpp
+void stopVibrationParam(::taihe::optional_view<::ohos::vibrator::VibratorInfoParam> param)
+{
+    if (!param.has_value()) { /* 走默认参数分支 */ }
+    vibrateInfo.deviceId = param->deviceId.has_value() ? param->deviceId.value() : -1;
+    vibrateInfo.vibratorId = param->vibratorId.has_value() ? param->vibratorId.value() : -1;
+}
+```
+
+2) **构造**可选字段（返回值/回调数据）：固定用 `taihe::optional<T>(std::in_place_t{}, value)` 原位构造：
+
+```cpp
+.isSupportIntensity = taihe::optional<bool>(std::in_place_t{}, info.isSupportIntensity),
+```
+
+3) 读取嵌套可选字段转 native 结构：先判外层 `has_value()`，再判内层字段 `has_value()`，缺省走默认值（如 `count` 默认 1、`intensity`/`frequency`/`index` 默认 0、`deviceId`/`vibratorId` 默认 -1）
+
 ## 反模式
 
 | 反模式 | 正确做法 |
@@ -77,6 +118,9 @@
 | 呼吸灯列表使用后不释放 | `LightClient` 内部管理，但不要持有外部引用 |
 | 修改 IPC 数据结构字段顺序而不更新 IDL | `IMiscdeviceService.idl` 是 IPC 契约，必须同步 |
 | 跳过 `IsLightIdValid` 直接控制呼吸灯 | 必须先校验 lightId 在设备列表中 |
+| taihe 可选字段写成 `T?` / `T | null` / `std::optional` 等自创写法 | IDL 固定用 `Optional<T>`，impl 固定用 `taihe::optional_view`（读）/ `taihe::optional`（构造） |
+| taihe 可选值不判 `has_value()` 直接 `.value()` | 空值调用 `.value()` 抛 `runtime_error`，必须先 `has_value()` 判断 |
+| taihe 构造可选字段省略 `std::in_place_t{}` 或用已废弃的 `make()` | 固定用 `taihe::optional<T>(std::in_place_t{}, value)` |
 
 ## 依赖禁忌
 
@@ -131,3 +175,11 @@
   auto res = std::from_chars(str.data(), str.data() + str.size(), value);
   if (res.ec != std::errc()) { /* 解析失败处理 */ }
   ```
+
+### 7. Taihe 可选字段 — 必须使用固定写法
+- 新增/修改 taihe 代码（`frameworks/ets/taihe/`）遇到可选字段时，写法固定，违反即不可合入：
+  - IDL 声明：`fieldName: Optional<T>;`，禁止 `T?`、`T | null` 等变体写法
+  - impl 读取：形参用 `taihe::optional_view<T>`，先 `has_value()` 再 `.value()`
+  - impl 构造：`taihe::optional<T>(std::in_place_t{}, value)` 原位构造
+- 禁止用 `std::optional`、裸指针或已废弃的 `taihe::optional<T>::make()` 替代
+- 详细写法与示例见本文档「Taihe 接口层 — 可选字段固定写法」一节

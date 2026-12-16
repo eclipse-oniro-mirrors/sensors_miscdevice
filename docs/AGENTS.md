@@ -39,6 +39,7 @@ hdc shell "hidumper -s 3602"    # 验证 SA 存活
 | 权限模型与错误码 | docs/security/permission.md |
 | 振动效果解码（HE/OH 格式） | docs/features/haptic-decoder.md |
 | 约束/反模式/依赖禁忌 | docs/constraints.md |
+| Taihe 接口层修改（可选字段固定写法） | docs/constraints.md §Taihe接口层 |
 | 编译/测试/调试命令 | docs/build-test.md |
 | 场景→文档完整路由表 + 术语表 | docs/knowledge-routing.md |
 
@@ -49,3 +50,4 @@ hdc shell "hidumper -s 3602"    # 验证 SA 存活
 - 使用 `strcpy_s` 而非 `strcpy`；NAPI 回调不可在数据线程直接调用 JS
 - `VibrationPriorityManager` 决策振动是否执行，不可绕过
 - `frameworks/` 不可直接依赖 `services/` 内部实现，只通过 IPC 通信
+- 修改 taihe 代码遇到可选字段时必须使用固定写法：IDL 用 `Optional<T>`，impl 读取用 `taihe::optional_view` + `has_value()`，构造用 `taihe::optional<T>(std::in_place_t{}, value)`（详见 docs/constraints.md §Taihe接口层）
