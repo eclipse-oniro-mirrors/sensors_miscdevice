@@ -37,6 +37,7 @@ namespace Sensors {
 namespace {
 constexpr int32_t VIBRATE_SHORT_DURATION = 35;
 constexpr int32_t VIBRATE_LONG_DURATION = 1000;
+constexpr int32_t PARAMETER_ONE = 1;
 constexpr int32_t PARAMETER_TWO = 2;
 constexpr int32_t PARAMETER_THREE = 3;
 constexpr int32_t INTENSITY_ADJUST_MAX = 100;
@@ -535,11 +536,16 @@ static napi_value StartVibrate(napi_env env, napi_callback_info info)
     napi_value thisArg = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argc, args, &thisArg, nullptr);
     if (status != napi_ok || argc < PARAMETER_TWO) {
-        ThrowErr(env, PARAMETER_ERROR, "napi_get_cb_info fail or number of parameter invalid");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParameterCount(PARAMETER_TWO, argc));
         return nullptr;
     }
-    if (!IsMatchType(env, args[0], napi_object) || !IsMatchType(env, args[1], napi_object)) {
-        ThrowErr(env, PARAMETER_ERROR, "args[0] and args[1] should is napi_object");
+    if (!IsMatchType(env, args[0], napi_object)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "object", GetNapiTypeName(env, args[0])));
+        return nullptr;
+    }
+    if (!IsMatchType(env, args[1], napi_object)) {
+        ThrowErr(env, PARAMETER_ERROR,
+            VibratorError::ParamType(PARAMETER_ONE, "object", GetNapiTypeName(env, args[1])));
         return nullptr;
     }
     return VibrateEffect(env, args, argc);
@@ -612,7 +618,7 @@ static napi_value Stop(napi_env env, napi_callback_info info)
     if (argc >= 1 && IsMatchType(env, args[0], napi_string)) {
         string mode;
         if (!GetStringValue(env, args[0], mode)) {
-            ThrowErr(env, PARAMETER_ERROR, "Parameters invalid");
+            ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "string", GetNapiTypeName(env, args[0])));
             return nullptr;
         }
         sptr<AsyncCallbackInfo> asyncCallbackInfo = new (std::nothrow) AsyncCallbackInfo(env);
@@ -674,12 +680,12 @@ static napi_value IsSupportEffect(napi_env env, napi_callback_info info)
     napi_value thisArg = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argc, args, &thisArg, nullptr);
     if ((status != napi_ok) || (argc == 0)) {
-        ThrowErr(env, PARAMETER_ERROR, "napi_get_cb_info fail or number of parameter invalid");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParameterCount(PARAMETER_ONE, argc));
         return nullptr;
     }
     string effectId;
     if (!GetStringValue(env, args[0], effectId)) {
-        ThrowErr(env, PARAMETER_ERROR, "GetStringValue fail");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "string", GetNapiTypeName(env, args[0])));
         return nullptr;
     }
     sptr<AsyncCallbackInfo> asyncCallbackInfo = new (std::nothrow) AsyncCallbackInfo(env);
@@ -706,12 +712,12 @@ static napi_value IsSupportEffectSync(napi_env env, napi_callback_info info)
     napi_value thisArg = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argc, args, &thisArg, nullptr);
     if ((status != napi_ok) || (argc == 0)) {
-        ThrowErr(env, PARAMETER_ERROR, "Get the parameter info fail or number of parameter invalid");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParameterCount(PARAMETER_ONE, argc));
         return result;
     }
     string effectId;
     if (!GetStringValue(env, args[0], effectId)) {
-        ThrowErr(env, PARAMETER_ERROR, "Get the value of string fail");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "string", GetNapiTypeName(env, args[0])));
         return result;
     }
     bool isSupportEffect = false;
@@ -980,11 +986,16 @@ static napi_value On(napi_env env, napi_callback_info info)
     napi_value args[2];
     napi_status status = napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
     if (status != napi_ok || argc < PARAMETER_TWO) {
-        ThrowErr(env, PARAMETER_ERROR, "napi_get_cb_info fail or number of parameter invalid");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParameterCount(PARAMETER_TWO, argc));
         return nullptr;
     }
-    if ((!IsMatchType(env, args[0], napi_string)) || (!IsMatchType(env, args[1], napi_function))) {
-        ThrowErr(env, PARAMETER_ERROR, "Wrong argument type");
+    if (!IsMatchType(env, args[0], napi_string)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "string", GetNapiTypeName(env, args[0])));
+        return nullptr;
+    }
+    if (!IsMatchType(env, args[1], napi_function)) {
+        ThrowErr(env, PARAMETER_ERROR,
+            VibratorError::ParamType(PARAMETER_ONE, "function", GetNapiTypeName(env, args[1])));
         return nullptr;
     }
     std::string eventType;
@@ -1067,7 +1078,7 @@ static napi_value Off(napi_env env, napi_callback_info info)
         return nullptr;
     }
     if ((!IsMatchType(env, args[0], napi_string))) {
-        ThrowErr(env, PARAMETER_ERROR, "Wrong argument type");
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "string", GetNapiTypeName(env, args[0])));
         return nullptr;
     }
     std::string eventType;
