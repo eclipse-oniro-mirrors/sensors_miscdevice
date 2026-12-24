@@ -50,6 +50,8 @@ constexpr int32_t DEFAULT_EVENT_INTENSITY = 100;
 constexpr int32_t DEFAULT_EVENT_FREQUENCY = 50;
 constexpr int32_t DEFAULT_POINT_INTENSITY = 100;
 constexpr int32_t EVENT_INDEX_MAX = 2;
+constexpr int32_t PARAM_ONE = 1;
+constexpr int32_t PARAM_TWO = 2;
 } // namespace
 
 napi_value VibratorPatternBuilder::VibratorPatternConstructor(napi_env env, napi_callback_info info)
@@ -341,9 +343,16 @@ napi_value VibratorPatternBuilder::AddContinuousEvent(napi_env env, napi_callbac
     napi_value args[3] = {};
     napi_value thisArg = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argc, args, &thisArg, nullptr);
-    if ((status != napi_ok) || (argc < 2) || !IsMatchType(env, args[0], napi_number) ||
-        !IsMatchType(env, args[1], napi_number)) {
-        ThrowErr(env, PARAMETER_ERROR, "napi_get_cb_info fail or number of parameter invalid");
+    if ((status != napi_ok) || (argc < PARAM_TWO)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParameterCount(PARAM_TWO, argc));
+        return nullptr;
+    }
+    if (!IsMatchType(env, args[0], napi_number)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "number", GetNapiTypeName(env, args[0])));
+        return nullptr;
+    }
+    if (!IsMatchType(env, args[1], napi_number)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(PARAM_ONE, "number", GetNapiTypeName(env, args[1])));
         return nullptr;
     }
     VibrateEvent event;
@@ -352,7 +361,8 @@ napi_value VibratorPatternBuilder::AddContinuousEvent(napi_env env, napi_callbac
     CHKCP(GetInt32Value(env, args[1], event.duration), "Get int number duration fail");
     if (argc > 2) {
         if (!IsMatchType(env, args[2], napi_object)) {
-            ThrowErr(env, PARAMETER_ERROR, "parameter invalid");
+            ThrowErr(env, PARAMETER_ERROR,
+                VibratorError::ParamType(PARAM_TWO, "object", GetNapiTypeName(env, args[PARAM_TWO])));
             return nullptr;
         }
         if (!ParseOptions(env, args[2], event)) {
@@ -385,8 +395,12 @@ napi_value VibratorPatternBuilder::AddTransientEvent(napi_env env, napi_callback
     napi_value args[3] = {};
     napi_value thisArg = nullptr;
     napi_status status = napi_get_cb_info(env, info, &argc, args, &thisArg, nullptr);
-    if ((status != napi_ok) || (argc < 1) || !IsMatchType(env, args[0], napi_number)) {
-        ThrowErr(env, PARAMETER_ERROR, "napi_get_cb_info fail or number of parameter invalid");
+    if ((status != napi_ok) || (argc < 1)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParameterCount(PARAM_ONE, argc));
+        return nullptr;
+    }
+    if (!IsMatchType(env, args[0], napi_number)) {
+        ThrowErr(env, PARAMETER_ERROR, VibratorError::ParamType(0, "number", GetNapiTypeName(env, args[0])));
         return nullptr;
     }
     VibrateEvent event;
@@ -395,7 +409,8 @@ napi_value VibratorPatternBuilder::AddTransientEvent(napi_env env, napi_callback
     CHKCP(GetInt32Value(env, args[0], event.time), "Get int number time fail");
     if (argc > 1) {
         if (!IsMatchType(env, args[1], napi_object)) {
-            ThrowErr(env, PARAMETER_ERROR, "parameter invalid");
+            ThrowErr(env, PARAMETER_ERROR,
+                VibratorError::ParamType(PARAM_ONE, "object", GetNapiTypeName(env, args[1])));
             return nullptr;
         }
         if (!ParseTransientOptions(env, args[1], event)) {
